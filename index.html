@@ -17,8 +17,8 @@ h1{margin:0;font-size:clamp(34px,8vw,72px);letter-spacing:.02em}
 .bar{width:min(420px,80vw);height:12px;border-radius:6px;background:#22306a;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:#c8f03c}
 .keys{color:#aeb9e6;font-size:16px;line-height:1.6;margin:0}
-#turn{display:none}
-@media (orientation:portrait) and (pointer:coarse){#turn{display:flex}}
+#turn{display:none;color:#fff;font-size:20px;line-height:1.6;margin:0}
+@media (orientation:portrait) and (pointer:coarse){#turn{display:block}}
 </style>
 </head>
 <body>
@@ -27,8 +27,8 @@ h1{margin:0;font-size:clamp(34px,8vw,72px);letter-spacing:.02em}
 <h1>PADEL NOW</h1>
 <div class="bar"><i id="fill"></i></div>
 <p id="keys" class="keys"></p>
+<p id="turn"></p>
 </div>
-<div id="turn" class="cover"><h1>PADEL NOW</h1><p class="keys">Turn your phone sideways<br><span lang="ar" dir="rtl">اقلب هاتفك بالعرض</span></p></div>
 <script src="Build/b3a3d16acca6104f3f56e031c82cb0a7.loader.js"></script>
 <script>
 var arabic = (navigator.language || "").toLowerCase().indexOf("ar") === 0;
@@ -38,7 +38,46 @@ if (arabic) keys.dir = "rtl";
 keys.innerText = touch
   ? (arabic ? "الجهة اليسرى: تحرّك\nالجهة اليمنى: اسحب لتضرب" : "Left side: move\nRight side: swipe to hit")
   : (arabic ? "الحركة: WASD أو الأسهم\nالضربة: اسحب بالماوس\nالركض: Shift" : "Move: WASD or arrow keys\nHit: click and drag the mouse\nRun: Shift");
+document.getElementById("turn").innerText = arabic ? "اقلب هاتفك بالعرض" : "Turn your phone sideways";
 var canvas = document.getElementById("game");
+var turned = false;
+function fit() {
+  var w = window.innerWidth, h = window.innerHeight;
+  turned = touch && h > w;
+  canvas.style.cssText = turned
+    ? "inset:auto;top:0;left:" + w + "px;width:" + h + "px;height:" + w + "px;transform-origin:0 0;transform:rotate(90deg)"
+    : "";
+}
+fit();
+window.addEventListener("resize", fit);
+var realRect = canvas.getBoundingClientRect.bind(canvas);
+canvas.getBoundingClientRect = function () {
+  return turned ? new DOMRect(0, 0, canvas.clientWidth, canvas.clientHeight) : realRect();
+};
+function flip(p) {
+  var x = p.clientY, y = window.innerWidth - p.clientX;
+  return { identifier: p.identifier, target: p.target, clientX: x, clientY: y, pageX: x, pageY: y, screenX: x, screenY: y };
+}
+function flipEvent(e) {
+  var own = e.touches
+    ? { touches: Array.from(e.touches, flip), changedTouches: Array.from(e.changedTouches, flip), targetTouches: Array.from(e.targetTouches, flip) }
+    : Object.assign(flip(e), { movementX: e.movementY, movementY: -e.movementX });
+  return new Proxy(e, {
+    get: function (t, k) {
+      if (k in own) return own[k];
+      var v = t[k];
+      return typeof v === "function" ? v.bind(t) : v;
+    }
+  });
+}
+var realAdd = canvas.addEventListener.bind(canvas), realRemove = canvas.removeEventListener.bind(canvas), wrapped = new Map();
+canvas.addEventListener = function (type, fn, opt) {
+  if (!/^(touch|mouse|pointer)/.test(type)) return realAdd(type, fn, opt);
+  var w = wrapped.get(fn) || function (e) { return fn(turned ? flipEvent(e) : e); };
+  wrapped.set(fn, w);
+  realAdd(type, w, opt);
+};
+canvas.removeEventListener = function (type, fn, opt) { realRemove(type, wrapped.get(fn) || fn, opt); };
 createUnityInstance(canvas, {
   dataUrl: "Build/c7e0ad4a780fc54726978f3ca5d9515d.data.unityweb",
   frameworkUrl: "Build/bb34f9b6b0191eeab21f3c42a22a2bba.framework.js.unityweb",
