@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>PADEL NOW</title>
+<meta name="description" content="Play one padel match in your browser.">
+<meta property="og:title" content="PADEL NOW">
+<meta property="og:description" content="Play one padel match in your browser.">
+<meta property="og:image" content="https://orbit-nine.github.io/padelnow/icon.png">
+<link rel="icon" href="icon.png">
+<style>
+html,body{margin:0;height:100%;background:#0b1538;color:#fff;font-family:system-ui,sans-serif;overflow:hidden;touch-action:none}
+#game{position:fixed;inset:0;width:100%;height:100%;outline:none}
+.cover{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b1538;text-align:center;padding:24px;box-sizing:border-box}
+h1{margin:0;font-size:clamp(34px,8vw,72px);letter-spacing:.02em}
+.bar{width:min(420px,80vw);height:12px;border-radius:6px;background:#22306a;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#c8f03c}
+.keys{color:#aeb9e6;font-size:16px;line-height:1.6;margin:0}
+#turn{display:none}
+@media (orientation:portrait) and (pointer:coarse){#turn{display:flex}}
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="1"></canvas>
+<div id="load" class="cover">
+<h1>PADEL NOW</h1>
+<div class="bar"><i id="fill"></i></div>
+<p id="keys" class="keys"></p>
+</div>
+<div id="turn" class="cover"><h1>PADEL NOW</h1><p class="keys">Turn your phone sideways<br><span lang="ar" dir="rtl">اقلب هاتفك بالعرض</span></p></div>
+<script src="Build/b3a3d16acca6104f3f56e031c82cb0a7.loader.js"></script>
+<script>
+var arabic = (navigator.language || "").toLowerCase().indexOf("ar") === 0;
+var touch = window.matchMedia("(pointer:coarse)").matches;
+var keys = document.getElementById("keys");
+if (arabic) keys.dir = "rtl";
+keys.innerText = touch
+  ? (arabic ? "الجهة اليسرى: تحرّك\nالجهة اليمنى: اسحب لتضرب" : "Left side: move\nRight side: swipe to hit")
+  : (arabic ? "الحركة: WASD أو الأسهم\nالضربة: اسحب بالماوس\nالركض: Shift" : "Move: WASD or arrow keys\nHit: click and drag the mouse\nRun: Shift");
+var canvas = document.getElementById("game");
+createUnityInstance(canvas, {
+  dataUrl: "Build/c7e0ad4a780fc54726978f3ca5d9515d.data.unityweb",
+  frameworkUrl: "Build/bb34f9b6b0191eeab21f3c42a22a2bba.framework.js.unityweb",
+  codeUrl: "Build/cd387d69f5ffc81daa414ca0309cbaea.wasm.unityweb",
+  streamingAssetsUrl: "StreamingAssets",
+  companyName: "Qumra",
+  productName: "PADEL NOW",
+  productVersion: "1.0.15",
+  devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+}, function (p) {
+  document.getElementById("fill").style.width = Math.round(p * 100) + "%";
+}).then(function () {
+  document.getElementById("load").remove();
+  canvas.focus();
+}).catch(function () {
+  keys.innerText = arabic ? "هذا المتصفح لا يشغّل اللعبة" : "This browser cannot run the game";
+});
+</script>
+</body>
+</html>
